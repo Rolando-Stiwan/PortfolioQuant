@@ -1,0 +1,61 @@
+name: Actualizar catálogo de datos
+
+on:
+  schedule:
+    - cron: "0 5 * * *"   # cada día a las 05:00 UTC
+  workflow_dispatch:       # permite lanzarlo a mano desde GitHub
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -e .
+
+      - name: Preparar el catálogo (falla si la validación falla)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python scripts/preparar_catalogo.py
+
+      - name: Comprobar que el archivo es válido
+        run: |
+          python - <<'EOF'
+          import sqlite3
+          con = sqlite3.connect("data/catalogo.db")
+          meta = dict(con.execute("SELECT clave, valor FROM metadatos").fetchall())
+          n = con.execute("SELECT COUNT(*) FROM activos").fetchone()[0]
+          con.close()
+          assert n > 0, "El catálogo no tiene activos"
+          print("Último dato:", meta["ultima_fecha_datos"], "| activos:", n)
+          EOF
+
+      - name: Publicar en la rama datos (un solo commit, se sobrescribe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir /tmp/publicar
+          cp data/catalogo.db /tmp/publicar/
+          cd /tmp/publicar
+          git init -b datos
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalogo.db
+          git commit -m "Catálogo actualizado $(date -u +%F)"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin datos

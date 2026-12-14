@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portfolioquant"
+version = "0.1.0"
+description = "Optimización y valoración de carteras multiactivo con perfil de riesgo — proyecto de portafolio actuarial/cuant"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas==2.1.4",
+    "numpy==1.26.4",
+    "yfinance==0.2.61",
+    "fredapi==0.5.2",
+    "requests==2.32.3",
+    "python-dotenv==1.1.1",
+    "python-dateutil==2.9.0.post0",
+    "scikit-learn==1.4.2",
+    "scipy==1.13.1",
+    "cvxpy==1.5.3",
+]
+
+[project.optional-dependencies]
+app = [
+    "streamlit==1.68.0",
+    "pyarrow==18.1.0",
+]
+dev = [
+    "pytest==9.1.1",
+    "httpx==0.28.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["portfolioquant*"]

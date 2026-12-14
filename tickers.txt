@@ -1,0 +1,16 @@
+SYF, equity
+PBT, equity
+HIG, equity
+WRB, equity
+HRB, equity
+APNHY, equity
+IDT, equity
+LNG, equity
+AMP, equity
+SF, equity
+TGOPY, equity
+T, equity
+CQP, equity
+EPD, equity
+SIEGY, equity
+AGG, fixed_income

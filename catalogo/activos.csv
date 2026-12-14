@@ -1,0 +1,69 @@
+ticker,clase,nombre
+SYF,equity,Synchrony Financial
+PBT,equity,Permian Basin Royalty Trust
+HIG,equity,The Hartford
+WRB,equity,W. R. Berkley
+HRB,equity,H&R Block
+APNHY,equity,Aspen Pharmacare (ADR)
+IDT,equity,IDT Corporation
+LNG,equity,Cheniere Energy
+AMP,equity,Ameriprise Financial
+SF,equity,Stifel Financial
+TGOPY,equity,3i Group (ADR)
+T,equity,AT&T
+CQP,equity,Cheniere Energy Partners
+EPD,equity,Enterprise Products Partners
+SIEGY,equity,Siemens (ADR)
+AAPL,equity,Apple
+MSFT,equity,Microsoft
+NVDA,equity,NVIDIA
+TXN,equity,Texas Instruments
+GOOGL,equity,Alphabet (Clase A)
+VZ,equity,Verizon Communications
+AMZN,equity,Amazon
+HD,equity,The Home Depot
+MCD,equity,McDonald's
+KO,equity,The Coca-Cola Company
+PG,equity,Procter & Gamble
+PEP,equity,PepsiCo
+JNJ,equity,Johnson & Johnson
+PFE,equity,Pfizer
+UNH,equity,UnitedHealth Group
+MRK,equity,Merck & Co.
+JPM,equity,JPMorgan Chase
+GS,equity,Goldman Sachs
+CAT,equity,Caterpillar
+HON,equity,Honeywell
+UNP,equity,Union Pacific
+LMT,equity,Lockheed Martin
+XOM,equity,Exxon Mobil
+CVX,equity,Chevron
+SHW,equity,Sherwin-Williams
+NUE,equity,Nucor
+NEE,equity,NextEra Energy
+DUK,equity,Duke Energy
+SO,equity,Southern Company
+PLD,equity,Prologis
+O,equity,Realty Income
+AMT,equity,American Tower
+TSM,equity,Taiwan Semiconductor (ADR)
+ASML,equity,ASML Holding (ADR)
+TM,equity,Toyota Motor (ADR)
+UL,equity,Unilever (ADR)
+BHP,equity,BHP Group (ADR)
+DE,equity,Deere & Company
+LIN,equity,Linde
+CSCO,equity,Cisco Systems
+ABT,equity,Abbott Laboratories
+COST,equity,Costco
+V,equity,Visa
+TJX,equity,TJX Companies
+NEM,equity,Newmont
+AGG,fixed_income,iShares Core US Aggregate Bond ETF
+TLT,fixed_income,iShares 20+ Year Treasury Bond ETF
+IEF,fixed_income,iShares 7-10 Year Treasury Bond ETF
+SHY,fixed_income,iShares 1-3 Year Treasury Bond ETF
+LQD,fixed_income,iShares Investment Grade Corporate Bond ETF
+HYG,fixed_income,iShares High Yield Corporate Bond ETF
+TIP,fixed_income,iShares TIPS Bond ETF
+EMB,fixed_income,iShares JPMorgan USD Emerging Markets Bond ETF

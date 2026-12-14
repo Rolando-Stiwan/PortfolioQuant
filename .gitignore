@@ -1,0 +1,16 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+/data/
+/prueba_app/
+/resultados/
+*.egg-info/
+.pytest_cache/
+navier_stokes.gif
+nosirve.md
+prueba_catalogo.py
+salida.txt
+setup_repo.sh
+portfolioquant.pbix
+requirements.txt

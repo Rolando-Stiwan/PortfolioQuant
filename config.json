@@ -1,0 +1,11 @@
+{
+  "divisa_base": "EUR",
+  "ruta_tickers": "tickers.txt",
+  "años_historico_descarga": 8,
+  "años_ventana_covarianza": 2,
+  "bl_ventana_momentum_meses": 12,
+  "bl_lambda_amortiguacion": 0.5,
+  "bl_tau": 0.05,
+  "bl_delta_aversion_riesgo": 2.5,
+  "fracciones_rango": {"conservador": 0.25, "moderado": 0.5, "agresivo": 0.75}
+}

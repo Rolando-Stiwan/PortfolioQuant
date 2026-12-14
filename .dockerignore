@@ -1,0 +1,12 @@
+.venv/
+.env
+.git/
+.gitignore
+__pycache__/
+*.pyc
+data/
+prueba_app/
+resultados/
+*.egg-info/
+.pytest_cache/
+tests/
