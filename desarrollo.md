@@ -1,27 +1,36 @@
 # PortfolioQuant: Documento de desarrollo
 
-**Versión 1.1** · 21 de octubre de 2026 · Autor: Rolando Stiwan Rodriguez
+**Versión 1.2** · 15 de diciembre de 2026 · Autor: Rolando Stiwan Rodriguez
 
 ---
 
 ## 1. Propósito
 
-Este documento describe el procedimiento y las fórmulas de PortfolioQuant, una plataforma que recibe 15 activos de renta variable y 1 de renta fija, y compara métodos de estimación y optimización con validación fuera de muestra.
-
+Este documento describe el procedimiento y las fórmulas de PortfolioQuant, una plataforma que recibe 15 activos de renta variable y 1 de renta fija elegidos de un catálogo, y compara métodos de estimación y optimización con validación fuera de muestra.
 Las decisiones y sus motivos están en el documento de decisiones técnicas. Los resultados de un caso concreto están en el documento de caso de estudio.
 
 ---
 
 ## 2. Flujo general
 
-1. Leer la lista de activos (ticker, clase) y los parámetros (divisa base, perfil, ventanas).
-2. Descargar precios, convertirlos a la divisa base y guardarlos en SQLite.
-3. Descargar la tasa libre de riesgo de corto plazo.
-4. Calcular retornos logarítmicos diarios.
-5. Estimar la media y la covarianza con cada estimador.
-6. Construir carteras con cada método y perfil, con todos los datos y en el backtest walk-forward.
-7. Medir el rendimiento fuera de muestra y su incertidumbre.
-8. Exportar las ocho tablas de resultados.
+Hay dos flujos independientes.
+
+**A. Preparación diaria del catálogo (GitHub Actions)**
+
+1. Leer el catálogo de activos (ticker, clase, nombre).
+2. Descargar precios (Yahoo Finance) desde 2018-01-01, tipos de cambio y tasas libres de riesgo de corto y largo plazo (FRED) para EUR y USD.
+3. Validar los datos. Si fallan, no se sustituye el catálogo anterior.
+4. Escribir un único archivo SQLite y publicarlo en la rama datos.
+
+**B. Cálculo bajo demanda (app)**
+
+1. La app descarga el catálogo si el local no es del día.
+2. El usuario elige 15 acciones, 1 de renta fija, divisa base y fecha de inicio.
+3. La app valida la selección (clases, cobertura de datos desde la fecha elegida) y lanza el cálculo en segundo plano.
+4. Se leen precios, tipos de cambio y tasas del catálogo, se convierten los precios a la divisa base y se calculan retornos logarítmicos diarios.
+5. Se estiman media y covarianza y se construyen las carteras de cada método y perfil, con todos los datos y en el backtest walk-forward.
+6. Se mide el rendimiento fuera de muestra y su incertidumbre.
+7. Se exportan las ocho tablas y la app las muestra.
 
 ---
 
@@ -309,6 +318,8 @@ $$
 
 **Sensibilidad a la ventana.** Se repite el backtest con ventanas de 2, 3 y 5 años sobre el mismo periodo de prueba, el que permite la ventana más larga.
 
+La app no calcula la sensibilidad a la ventana ni el modelo factorial. Solo los incluye el pipeline completo (run_pipeline.py).
+
 ---
 
 ## 7. Incertidumbre y comparación
@@ -347,7 +358,7 @@ El ranking ordena las estrategias de cada perfil por Sharpe fuera de muestra. Ca
 
 ## 8. Salidas
 
-Ocho tablas CSV en la carpeta `resultados/` (separador `;`, decimal `,`, UTF-8 con BOM, formato largo):
+Ocho tablas CSV (separador `;`, decimal `,`, UTF-8 con BOM, formato largo). En el pipeline completo van a `resultados/`. En la app, cada cálculo las escribe en su propia carpeta. El archivo `parametros` usa punto decimal.
 
 | Tabla | Contenido |
 |---|---|
@@ -357,8 +368,8 @@ Ocho tablas CSV en la carpeta `resultados/` (separador `;`, decimal `,`, UTF-8 c
 | `frontera_eficiente` | Puntos de la frontera de cada perfil (retorno, volatilidad, Sharpe) |
 | `puntos_muestra_completa` | Cinco puntos por perfil con toda la muestra (1/N, Risk Parity y los tres de Markowitz) |
 | `pesos_muestra_completa` | Pesos de esos puntos |
-| `universo` | Activos y su clase |
-| `parametros` | Parámetros y periodo de la ejecución |
+| `universo` | Activos elegidos: ticker, clase, nombre y divisa original |
+| `parametros` | Divisa base, fechas de datos y del periodo de prueba, fecha de actualización del catálogo, ticker de renta fija, tasa libre de riesgo, parámetros de backtest y de Black-Litterman, fracciones de rango y número de rebalanceos |
 
 El panel de Power BI Desktop tiene cinco páginas: universo y parámetros, ranking con barras de error, evolución del valor acumulado, riesgo-retorno con la frontera y composición de pesos.
 
@@ -366,17 +377,20 @@ El panel de Power BI Desktop tiene cinco páginas: universo y parámetros, ranki
 
 ## 9. Ejecución y módulos
 
-Se ejecuta siempre desde la raíz del repositorio con `python scripts\run_pipeline.py`.
+El pipeline completo se ejecuta desde la raíz del repositorio con `python scripts\run_pipeline.py`. La app se arranca con `streamlit run app/streamlit_app.py` y lanza `scripts/run_app.py` para cada cálculo.
 
 | Módulo | Función |
 |---|---|
-| `data/` | Lectura de activos, descarga de precios, almacenamiento SQLite, conversión de divisa, tasas libres de riesgo |
+| `data/` | Lectura y validación del catálogo, descarga de precios, almacenamiento SQLite, conversión de divisa, tasas libres de riesgo |
 | `estimadores/` | Retornos, histórico, shrinkage, factorial, Black-Litterman, Sharpe |
 | `optimizacion/` | Markowitz, Risk Parity, 1/N, detección de la renta fija |
 | `backtesting/` | Walk-forward, métricas, comparación con bootstrap |
 | `resultados/` | Exportación a CSV |
+| `scripts/` | run_pipeline.py (completo), run_app.py (reducido para la app), preparar_catalogo.py (catálogo diario) |
+| `app/` | Interfaz Streamlit, candado global, ejecución en segundo plano, descarga del catálogo |
+| `.github/workflows/` | Actualización diaria del catálogo y publicación de la imagen Docker |
 
-Los parámetros (divisa base, ventanas, rebalanceo, coste, fracciones de rango, parámetros de Black-Litterman) están en `config.json`.
+Los parámetros están en `config.json`. En la app los escribe el formulario en un `config.json` propio de cada cálculo.
 
 ---
 
