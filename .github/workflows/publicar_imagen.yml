@@ -1,0 +1,49 @@
+name: Publicar imagen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "src/**"
+      - "scripts/**"
+      - "catalogo/**"
+      - "Dockerfile"
+      - "pyproject.toml"
+      - ".github/workflows/publicar_imagen.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Docker
+        uses: docker/setup-buildx-action@v3
+
+      - name: Iniciar sesión en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/rolando-stiwan/portfolioquant:latest
+            ghcr.io/rolando-stiwan/portfolioquant:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Rolando-Stiwan/PortfolioQuant
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
