@@ -7,6 +7,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+import catalogo_remoto
 import ejecutor
 from portfolioquant.data.catalogo import (
     TOLERANCIA_COBERTURA_DIAS,
@@ -47,8 +48,16 @@ def mostrar_altair(grafico) -> None:
 
 
 # ---------------------------------------------------------------- catálogo
+with st.spinner("Comprobando el catálogo de datos…"):
+    estado_catalogo = catalogo_remoto.actualizar_si_toca(
+        RUTA_CATALOGO, aplazar=ejecutor.RUTA_CANDADO.exists()
+    )
+
 if not RUTA_CATALOGO.exists():
-    st.error(f"No se encontró el catálogo: {RUTA_CATALOGO}. Genéralo con scripts/preparar_catalogo.py")
+    st.error(f"No se encontró el catálogo: {RUTA_CATALOGO}. "
+             "Genéralo con scripts/preparar_catalogo.py o inténtalo de nuevo en unos minutos.")
+    if estado_catalogo["error"]:
+        st.error(f"No se pudo descargar: {estado_catalogo['error']}")
     st.stop()
 activos, meta = cargar_catalogo(str(RUTA_CATALOGO), RUTA_CATALOGO.stat().st_mtime)
 ultima = date.fromisoformat(meta["ultima_fecha_datos"])
@@ -64,6 +73,9 @@ st.warning(
     "- **Baja liquidez:** los ADR OTC (por ejemplo los que terminan en Y) se negocian poco y "
     "sus precios pueden ser menos fiables."
 )
+if estado_catalogo["error"]:
+    st.warning(f"No se pudo actualizar el catálogo; se usan los datos anteriores "
+               f"(actualizados el {meta['fecha_actualizacion']}). Detalle: {estado_catalogo['error']}")
 
 # ---------------------------------------------------------------- formulario
 st.sidebar.header("Tu cartera")

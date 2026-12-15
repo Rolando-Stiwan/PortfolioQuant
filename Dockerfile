@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PORTFOLIOQUANT_CATALOGO_URL=https://raw.githubusercontent.com/Rolando-Stiwan/PortfolioQuant/datos/catalogo.db
 
 WORKDIR /app
 
