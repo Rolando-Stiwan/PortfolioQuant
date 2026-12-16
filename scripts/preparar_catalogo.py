@@ -75,19 +75,36 @@ def _con_reintentos(funcion, *args, intentos: int = 3, espera: float = 2.0):
     raise ultimo_error
 
 
+def _recortar_final_sin_precio(df: pd.DataFrame):
+    """
+    Descarta las filas FINALES sin precio (posteriores al último precio válido).
+    Un hueco en medio de la serie NO se toca: seguirá siendo un error en la validación.
+    Devuelve (df_recortado, n_filas_descartadas).
+    """
+    df = df.sort_values("fecha").reset_index(drop=True)
+    ultima_valida = df.loc[df["precio_cierre"].notna(), "fecha"].max()
+    if pd.isna(ultima_valida):
+        raise ValueError("no hay ningún precio válido")
+    sobrantes = df["fecha"] > ultima_valida
+    return df.loc[~sobrantes].reset_index(drop=True), int(sobrantes.sum())
+
+
 def descargar_catalogo(activos: pd.DataFrame, fecha_inicio: date):
     """Devuelve (precios, tabla_activos, fallos). Un activo con poca historia NO se excluye."""
-    precios, filas_activos, fallos = [], [], []
+    precios, filas_activos, fallos, recortes = [], [], [], {}
     for _, fila in activos.iterrows():
         ticker = fila["ticker"]
         try:
             df = _con_reintentos(descargar_precios_ticker, ticker, fecha_inicio)
             divisa = _con_reintentos(obtener_divisa_nativa, ticker)
+            df, n_recortadas = _recortar_final_sin_precio(df)
         except Exception as e:
             print(f"FALLO {ticker}: {e}")
             fallos.append({"ticker": ticker, "error": str(e)})
             continue
 
+        if n_recortadas:
+            recortes[ticker] = n_recortadas
         df["divisa_original"] = divisa
         precios.append(df)
         filas_activos.append({
@@ -101,6 +118,9 @@ def descargar_catalogo(activos: pd.DataFrame, fecha_inicio: date):
         })
         print(f"OK {ticker} ({fila['nombre']}): {len(df)} filas ({df['fecha'].min()} a {df['fecha'].max()})")
         time.sleep(0.3)  # no saturar a Yahoo
+
+    if recortes:
+        print(f"\nAVISO: se descartaron filas finales sin precio en {len(recortes)} tickers: {recortes}")
 
     if not precios:
         return pd.DataFrame(), pd.DataFrame(), fallos
@@ -142,8 +162,16 @@ def validar(precios, fallos, tasas_rf, max_fallos, hoy):
             f"{len(fallos)} tickers fallaron (máximo permitido: {max_fallos}): "
             f"{[f['ticker'] for f in fallos]}"
         )
-    if precios["precio_cierre"].isna().any() or (precios["precio_cierre"] <= 0).any():
-        errores.append("Hay precios vacíos o no positivos")
+
+    malos = precios[precios["precio_cierre"].isna() | (precios["precio_cierre"] <= 0)]
+    if not malos.empty:
+        resumen = malos.groupby("ticker")["fecha"].agg(["count", "min", "max"])
+        detalle = "; ".join(
+            f"{t}: {int(r['count'])} filas ({r['min']} a {r['max']})"
+            for t, r in resumen.iterrows()
+        )
+        errores.append(f"Hay precios vacíos o no positivos: {detalle}")
+        print(malos.head(20).to_string())
 
     ultima = precios["fecha"].max()
     if (hoy - ultima).days > MAX_DIAS_DESFASE:
@@ -162,7 +190,7 @@ def validar(precios, fallos, tasas_rf, max_fallos, hoy):
 
     ordenado = precios.sort_values(["ticker", "fecha"])
     saltos = ordenado.groupby("ticker")["precio_cierre"].apply(
-        lambda s: s.pct_change().abs().max()
+        lambda s: s.pct_change(fill_method=None).abs().max()
     )
     sospechosos = saltos[saltos > SALTO_DIARIO_SOSPECHOSO]
     if not sospechosos.empty:
@@ -243,37 +271,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-import sqlite3
-import pandas as pd
-
-con = sqlite3.connect("data/catalogo.db")
-p = pd.read_sql_query("SELECT ticker, fecha, precio_cierre FROM precios ORDER BY ticker, fecha", con)
-a = pd.read_sql_query("SELECT ticker, nombre, primera_fecha FROM activos", con)
-con.close()
-
-p["ret"] = p.groupby("ticker")["precio_cierre"].pct_change()
-res = (p.dropna(subset=["ret"])
-         .groupby("ticker")["ret"]
-         .agg(dias_sin_cambio=lambda s: (s == 0).mean(), salto_max=lambda s: s.abs().max())
-         .reset_index()
-         .merge(a, on="ticker")
-         .sort_values("dias_sin_cambio", ascending=False))
-print(res.head(10).round(3).to_string(index=False))
-
-
-
-import sqlite3
-import pandas as pd
-
-con = sqlite3.connect("data/catalogo.db")
-p = pd.read_sql_query("SELECT ticker, fecha, precio_cierre FROM precios ORDER BY ticker, fecha", con)
-con.close()
-
-p["ret"] = p.groupby("ticker")["precio_cierre"].pct_change()
-for t in ["IDT", "TGOPY", "APNHY"]:
-    x = p[p["ticker"] == t].dropna(subset=["ret"])
-    print(f"\n{t}")
-    print(x.loc[x["ret"].abs().nlargest(3).index, ["fecha", "precio_cierre", "ret"]].round(3).to_string(index=False))
